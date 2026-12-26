@@ -8,17 +8,17 @@ import aiohttp
 
 OUTPUT_FILE = "trackers.txt"
 
-HTTP_CHECK_TIMEOUT = 10
-HTTP_CONNECT_TIMEOUT = 5
-HTTP_READ_TIMEOUT = 5
-UDP_CHECK_TIMEOUT = 10
+HTTP_CHECK_TIMEOUT = 15
+HTTP_CONNECT_TIMEOUT = 8
+HTTP_READ_TIMEOUT = 8
+UDP_CHECK_TIMEOUT = 6
 
 MAX_HTTP_CONCURRENT_CHECKS = 150
 MAX_UDP_CONCURRENT_CHECKS = 150
 
 async def check_http_tracker(session, semaphore, tracker):
     async with semaphore:
-        for attempt in range(2):
+        for attempt in range(3):
             try:
                 async with session.get(
                     tracker,
@@ -39,7 +39,7 @@ async def check_http_tracker(session, semaphore, tracker):
                     return False
 
             except Exception:
-                if attempt == 0:
+                if attempt == 2:
                     await asyncio.sleep(1)
                     continue
 
