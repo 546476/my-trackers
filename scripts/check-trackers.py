@@ -1,5 +1,4 @@
 import asyncio
-import re
 import socket
 import struct
 from urllib.parse import urlparse
@@ -50,9 +49,6 @@ async def check_http_tracker(session, semaphore, tracker):
 class UDPTrackerProtocol(asyncio.DatagramProtocol):
     def __init__(self, future):
         self.future = future
-
-    def connection_made(self, transport):
-        self.transport = transport
 
     def datagram_received(self, data, addr):
         if not self.future.done():
