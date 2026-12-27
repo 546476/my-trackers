@@ -38,7 +38,7 @@ async def check_http_tracker(session, semaphore, tracker):
                     return False
 
             except Exception:
-                if attempt == 2:
+                if attempt < 2:
                     await asyncio.sleep(1)
                     continue
 
