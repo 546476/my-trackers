@@ -78,41 +78,40 @@ async def check_udp_tracker(semaphore, tracker):
                 targets = [addr[4] for addr in addresses[:2]]
 
                 for target in targets:
-
-                future = loop.create_future()
-                transport, protocol = await loop.create_datagram_endpoint(
-                    lambda: UDPTrackerProtocol(future),
-                    remote_addr=target,
-                )
-
-                try:
-                    transaction_id = 0x12345678
-                    request = struct.pack(
-                        "!QII",
-                        0x41727101980,
-                        0,
-                        transaction_id,
+                    future = loop.create_future()
+                    transport, protocol = await loop.create_datagram_endpoint(
+                        lambda: UDPTrackerProtocol(future),
+                        remote_addr=target,
                     )
 
-                    transport.sendto(request)
-                    response = await asyncio.wait_for(future, UDP_CHECK_TIMEOUT)
+                    try:
+                        transaction_id = 0x12345678
+                        request = struct.pack(
+                            "!QII",
+                            0x41727101980,
+                            0,
+                            transaction_id,
+                        )
 
-                    if len(response) < 16:
-                        continue
+                        transport.sendto(request)
+                        response = await asyncio.wait_for(future, UDP_CHECK_TIMEOUT)
 
-                    action, received_transaction_id = struct.unpack(
-                        "!II",
-                        response[:8],
-                    )
+                        if len(response) < 16:
+                            continue
 
-                    if (
-                        action == 0
-                        and received_transaction_id == transaction_id
-                    ):
-                        return True
+                        action, received_transaction_id = struct.unpack(
+                            "!II",
+                            response[:8],
+                        )
 
-                finally:
-                    transport.close()
+                        if (
+                            action == 0
+                            and received_transaction_id == transaction_id
+                        ):
+                            return True
+
+                    finally:
+                        transport.close()
 
             except Exception:
                 if attempt == 0:
