@@ -31,9 +31,12 @@ async def check_http_tracker(session, semaphore, tracker):
                     if 200 <= response.status < 300:
                         return True
 
-                    if response.status in (429, 500, 502, 503, 504):
+                    if response.status == 429 or response.status >= 500:
                         await asyncio.sleep(1)
                         continue
+
+                    if 400 <= response.status < 500:
+                        return True
 
                     return False
 
@@ -67,12 +70,14 @@ async def check_udp_tracker(semaphore, tracker):
 
             try:
                 loop = asyncio.get_running_loop()
-                address = await loop.getaddrinfo(
+                addresses = await loop.getaddrinfo(
                     host,
                     port,
                     type=socket.SOCK_DGRAM,
                 )
-                _, _, _, _, target = address[0]
+                targets = [addr[4] for addr in addresses[:2]]
+
+                for target in targets:
 
                 future = loop.create_future()
                 transport, protocol = await loop.create_datagram_endpoint(
@@ -147,7 +152,15 @@ async def main():
     print(f"UDP: {len(udp_trackers)}")
 
     async with aiohttp.ClientSession(
-        connector=aiohttp.TCPConnector(limit=MAX_HTTP_CONCURRENT_CHECKS)
+        connector=aiohttp.TCPConnector(limit=MAX_HTTP_CONCURRENT_CHECKS),
+        headers={
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/131.0.0.0 Safari/537.36"
+            ),
+            "Accept": "*/*",
+        },
     ) as session:
         http_tasks = [
             check_http_tracker(session, http_semaphore, tracker)
